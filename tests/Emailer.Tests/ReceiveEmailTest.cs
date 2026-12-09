@@ -1,7 +1,11 @@
+using Deployagram.XUnit;
 using Xunit;
 
 namespace Emailer.Tests;
 
+[DeployagramConfig("proxy.namesOfSourceApps.Emailer/email", "ORG_ctm_01m33xaqvq0975h46w6bb18098:DontForget")]
+[DeployagramConfig("proxy.proxiedAppNames.Emailer/email", "Emailer")]
+[DeployagramConfig("proxy.proxiedApps.Emailer/email", "http://host.docker.internal:8080/Emailer/email")]
 [Collection("Emailer")]
 public sealed class ReceiveEmailTest(EmailerApplicationFixture application) : IDisposable
 {

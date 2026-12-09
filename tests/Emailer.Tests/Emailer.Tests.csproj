@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="Deployagram.XUnit" Version="0.1.0" />
   </ItemGroup>
 
 </Project>

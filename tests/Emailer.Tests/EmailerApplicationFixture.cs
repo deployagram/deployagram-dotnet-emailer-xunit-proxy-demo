@@ -10,14 +10,15 @@ public sealed class EmailerApplicationFixture : IAsyncLifetime
 {
     private Process? _process;
 
-    public string BaseUrl => EmailerEnvironment.AppUrl;
+    /// <summary>The Proxy's URL when Deployagram is running, so the calls are recorded; the Emailer itself otherwise.</summary>
+    public string BaseUrl => Deployagram.XUnit.DeployagramRunFixture.Current?.ProxyUrl ?? EmailerEnvironment.AppUrl;
 
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(60);
 
     public async ValueTask InitializeAsync()
     {
         var projectPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../src/Emailer/Emailer.csproj"));
-        _process = Process.Start(new ProcessStartInfo("dotnet", $"run --project \"{projectPath}\" --urls {BaseUrl}")
+        _process = Process.Start(new ProcessStartInfo("dotnet", $"run --project \"{projectPath}\" --urls {EmailerEnvironment.AppUrl}")
         {
             UseShellExecute = false,
         }) ?? throw new InvalidOperationException("The Emailer did not start.");
