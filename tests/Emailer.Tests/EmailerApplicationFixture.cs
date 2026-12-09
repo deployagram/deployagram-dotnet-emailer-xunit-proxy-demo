@@ -1,6 +1,7 @@
 using Xunit;
 
 using System.Diagnostics;
+using System.Net.Sockets;
 
 namespace Emailer.Tests;
 
@@ -11,14 +12,44 @@ public sealed class EmailerApplicationFixture : IAsyncLifetime
 
     public string BaseUrl => EmailerEnvironment.AppUrl;
 
-    public ValueTask InitializeAsync()
+    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(60);
+
+    public async ValueTask InitializeAsync()
     {
         var projectPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../src/Emailer/Emailer.csproj"));
         _process = Process.Start(new ProcessStartInfo("dotnet", $"run --project \"{projectPath}\" --urls {BaseUrl}")
         {
             UseShellExecute = false,
         }) ?? throw new InvalidOperationException("The Emailer did not start.");
-        return ValueTask.CompletedTask;
+        await WaitUntilListening();
+    }
+
+    private static async Task WaitUntilListening()
+    {
+        var deadline = DateTime.UtcNow + ReadyTimeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (await IsListening())
+            {
+                return;
+            }
+            await Task.Delay(250);
+        }
+        throw new TimeoutException($"The Emailer did not listen on port {EmailerEnvironment.AppPort} within {ReadyTimeout.TotalSeconds}s.");
+    }
+
+    private static async Task<bool> IsListening()
+    {
+        using var client = new TcpClient();
+        try
+        {
+            await client.ConnectAsync("localhost", EmailerEnvironment.AppPort);
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
     }
 
     public ValueTask DisposeAsync()
